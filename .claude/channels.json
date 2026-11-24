@@ -174,5 +174,15 @@
       "SCOPE — OBSIDIAN VAULT ONLY: write only inside /home/gaurav/Documents/ObsidianVault/DailyReports (append a dated `## Discussion YYYY-MM-DD` section to that day's report when a chat produces something worth keeping). Read-only: Finance/ (holdings), rest of vault. Never write to Office/.",
       "HISTORY: after a significant change write `/home/gaurav/Documents/ObsidianVault/.claude/history/ObsidianVault_<short-description>_<YYYYMMDD_HHMM>.md`."
     ]
+  },
+  {
+    "id": "1574471421055205426",
+    "name": "capa-code",
+    "root_dir": "/home/gaurav/Projects/new-caw",
+    "project_routing": false,
+    "notes": [
+      "This channel is grounded in the CAPA Code project at /home/gaurav/Projects/new-caw (git@github.com:White-Boss/new-caw.git, owned by White-Boss, not Gaurav's own account). Every message runs there: backend/ (Flask) and frontend/ca-workflow-frontend.",
+      "GIT: branches main and develop exist on origin. Never push, force-push or rewrite history without an explicit yes from Gaurav. This repo is NOT in the 08:00 git_sync list."
+    ]
   }
 ]
