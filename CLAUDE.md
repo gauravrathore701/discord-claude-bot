@@ -40,7 +40,8 @@ Defined in `.env` (see `.env.example`):
 - `CAVEMAN_LEVEL` — intensity the skill is pinned to (default: `ultra`; `off` disables the injection)
 - `PONYTAIL_SKILL_FILE` — path to the `/ponytail` SKILL.md injected into every task (default: `/home/gaurav/.claude/skills/ponytail/SKILL.md`)
 - `PONYTAIL_LEVEL` — level the skill is pinned to (default: `full`; `off` disables the injection)
-- `STARTUP_CHANNEL_ID` — the one channel that gets the startup announcement (default: `1537133272319008798`). On `on_ready` the bot posts `**Claudy Rex online.**` plus an `ssh gaurav@<ip>` block there, and nowhere else. The IP comes from `lan_ip()` (`ip -4 route get 1.1.1.1`, `src` field) so it is the address reachable from the phone, not a docker bridge. This channel does not need an entry in `channels.json` — it only receives the message; add it there too if it should also accept tasks.
+- `STARTUP_CHANNEL_ID` — the one channel that gets the startup announcement (default: `1537133272319008798`). On `on_ready` the bot posts `**Claudy Rex online.**` there and nowhere else — no IP since 2026-11-29 (Gaurav). This channel does not need an entry in `channels.json`.
+- `SHOWS_IP_CHANNEL_ID` — #rex-shows (default `1576625099942137886`). `shows_ip_loop()` keeps one bot-authored pinned `**Shows on LAN**` message on `http://<lan_ip()>:4180`, checked every 5 min; edits the pin in place, posts+pins only if missing. Needs Manage Messages (works).
 - `TASKS_CHANNEL_ID` — channel the daily task list is posted to (default: `1508034882645786644`, #rex-chat)
 - `TASKS_POST_TIME` — `HH:MM` local time the daily task list is posted (default: `07:00`)
 - `TASKS_DIR` — Obsidian daily-notes folder holding the task lists (default: `<vault>/DailyNotes`; vault from `OBSIDIAN_VAULT`, default `/home/gaurav/Documents/ObsidianVault`)

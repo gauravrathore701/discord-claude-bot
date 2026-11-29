@@ -59,9 +59,11 @@ PONYTAIL_SKILL_FILE = os.environ.get(
 PONYTAIL_LEVEL = os.environ.get("PONYTAIL_LEVEL", "full")
 
 # One startup announcement, in this channel only, instead of one per configured
-# channel. It carries the Pi's current LAN IP because a logged-out Claude account
-# leaves no other way in — without the IP the Pi needs a monitor and keyboard.
+# channel. No IP in it since 2026-11-29 — the LAN IP lives in the #rex-shows pin.
 STARTUP_CHANNEL_ID = int(os.environ.get("STARTUP_CHANNEL_ID", "1537133272319008798"))
+# #rex-shows: one pinned "Shows on LAN" message, kept on the Pi's current LAN IP.
+SHOWS_IP_CHANNEL_ID = int(os.environ.get("SHOWS_IP_CHANNEL_ID", "1576625099942137886"))
+SHOWS_IP_PREFIX = "**Shows on LAN**"
 
 # Liveness proof for discord-claude-watchdog.timer — see heartbeat_loop().
 HEARTBEAT_FILE = os.environ.get(
@@ -1297,12 +1299,39 @@ async def lan_ip() -> str:
 
 _rollover_task: asyncio.Task | None = None
 _heartbeat_task: asyncio.Task | None = None
+_shows_ip_task: asyncio.Task | None = None
+
+
+async def shows_ip_loop():
+    """Keep one pinned message in #rex-shows on the current LAN URL. Checks every
+    5 min, so a DHCP change shows up without a bot restart. Edits the bot's own
+    pin in place (no new pin, no ping) and only posts+pins when none exists."""
+    last = None
+    while True:
+        try:
+            ip = await lan_ip()
+            text = f"{SHOWS_IP_PREFIX}\nhttp://{ip}:4180"
+            ch = client.get_channel(SHOWS_IP_CHANNEL_ID)
+            if ip and ch is not None and text != last:
+                pin = None
+                async for m in ch.pins():
+                    if m.author == client.user and m.content.startswith(SHOWS_IP_PREFIX):
+                        pin = m
+                        break
+                if pin is None:
+                    await (await ch.send(text)).pin()
+                elif pin.content != text:
+                    await pin.edit(content=text)
+                last = text
+        except Exception as e:                               # noqa: BLE001 — retry next tick
+            print(f"shows_ip_loop: {e}", flush=True)
+        await asyncio.sleep(300)
 _checklist_tasks: list[asyncio.Task] = []
 
 
 @client.event
 async def on_ready():
-    global _rollover_task, _heartbeat_task, _checklist_tasks
+    global _rollover_task, _heartbeat_task, _checklist_tasks, _shows_ip_task
     for state in STATES.values():
         load_session(state)
         load_model(state)
@@ -1336,6 +1365,8 @@ async def on_ready():
         _rollover_task = asyncio.create_task(daily_rollover_loop())
     if _heartbeat_task is None or _heartbeat_task.done():
         _heartbeat_task = asyncio.create_task(heartbeat_loop())
+    if _shows_ip_task is None or _shows_ip_task.done():
+        _shows_ip_task = asyncio.create_task(shows_ip_loop())
     if not _checklist_tasks or any(t.done() for t in _checklist_tasks):
         for t in _checklist_tasks:
             t.cancel()
@@ -1350,10 +1381,7 @@ async def on_ready():
         print(f"startup channel {STARTUP_CHANNEL_ID} not visible — no online message",
               flush=True)
     else:
-        ip = await lan_ip()
-        ssh = (f"```\nssh gaurav@{ip}\n```\nShows on LAN: http://{ip}:4180" if ip
-               else "IP lookup failed — try `raspberrypi.local`.")
-        await ch.send(f"**Claudy Rex online.**\n{ssh}")
+        await ch.send("**Claudy Rex online.**")
 
 
 @client.event
