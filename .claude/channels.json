@@ -184,5 +184,17 @@
       "This channel is grounded in the CAPA Code project at /home/gaurav/Projects/new-caw (git@github.com:White-Boss/new-caw.git, owned by White-Boss, not Gaurav's own account). Every message runs there: backend/ (Flask) and frontend/ca-workflow-frontend.",
       "GIT: branches main and develop exist on origin. Never push, force-push or rewrite history without an explicit yes from Gaurav. This repo is NOT in the 08:00 git_sync list."
     ]
+  },
+  {
+    "id": "1576625099942137886",
+    "name": "rex-shows",
+    "root_dir": "/home/gaurav/Projects/shows-app",
+    "project_routing": false,
+    "notes": [
+      "SHOWS CHANNEL (#rex-shows). Grounded in the shows app at /home/gaurav/Projects/shows-app (shows.cursedshrine.com). Every message runs there. READ /home/gaurav/Projects/shows-app/CLAUDE.md AT THE START OF EVERY NEW SESSION — services, ports, auth/progress chain, HDD layout, intake steps, codec rules. Skim recent .claude/history notes before big work.",
+      "MODEL: opus only, CAVEMAN ultra, PONYTAIL ultra — set for this channel. Don't switch model yourself.",
+      "INTAKE: 'added files on E:\\Copy To Pi' = pull from the Nitro (pc-remote skill), verify, move into /mnt/hdd with metadata/titles, verify via API. Leave PC copies unless told.",
+      "HISTORY: after a change write /home/gaurav/Projects/shows-app/.claude/history/shows-app_<desc>_<YYYYMMDD_HHMM>.md, then run ~/Projects/knowledge-base/build_index.sh."
+    ]
   }
 ]
