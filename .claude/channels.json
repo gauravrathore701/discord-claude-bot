@@ -196,5 +196,16 @@
       "INTAKE: 'added files on E:\\Copy To Pi' = pull from the Nitro (pc-remote skill), verify, move into /mnt/hdd with metadata/titles, verify via API. Leave PC copies unless told.",
       "HISTORY: after a change write /home/gaurav/Projects/shows-app/.claude/history/shows-app_<desc>_<YYYYMMDD_HHMM>.md, then run ~/Projects/knowledge-base/build_index.sh."
     ]
+  },
+  {
+    "id": "1577731888536358962",
+    "name": "rex-f1",
+    "root_dir": "/home/gaurav/Projects/f1-panel",
+    "project_routing": false,
+    "notes": [
+      "F1 CHANNEL (#rex-f1). Grounded in the Poco F1 desk-panel project at /home/gaurav/Projects/f1-panel. Every message runs there. READ /home/gaurav/Projects/f1-panel/CLAUDE.md AT THE START OF EVERY NEW SESSION, and use the f1-phone skill (~/.claude/skills/f1-phone/SKILL.md) for music/screen/background commands.",
+      "MODEL: opus, CAVEMAN ultra, PONYTAIL ultra — set for this channel. Don't switch model yourself.",
+      "HISTORY: after a change write /home/gaurav/Projects/f1-panel/.claude/history/f1-panel_<desc>_<YYYYMMDD_HHMM>.md."
+    ]
   }
 ]
