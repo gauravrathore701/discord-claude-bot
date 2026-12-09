@@ -178,10 +178,10 @@
   {
     "id": "1574471421055205426",
     "name": "capa-code",
-    "root_dir": "/home/gaurav/Projects/new-caw",
+    "root_dir": "/home/gaurav/Projects/CAPA-Workspace",
     "project_routing": false,
     "notes": [
-      "This channel is grounded in the CAPA Code project at /home/gaurav/Projects/new-caw (git@github.com:White-Boss/new-caw.git, owned by White-Boss, not Gaurav's own account). Every message runs there: backend/ (Flask) and frontend/ca-workflow-frontend.",
+      "This channel is grounded in the CAPA Code project at /home/gaurav/Projects/CAPA-Workspace (local git repo, no remote since 2026-12-09; was git@github.com:White-Boss/new-caw.git). Every message runs there: backend/ (Flask) and frontend/ca-workflow-frontend.",
       "GIT: branches main and develop exist on origin. Never push, force-push or rewrite history without an explicit yes from Gaurav. This repo is NOT in the 08:00 git_sync list."
     ]
   },

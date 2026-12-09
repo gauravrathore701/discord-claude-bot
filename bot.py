@@ -189,6 +189,12 @@ BASE_POINTS: dict[str, str] = {
         "initiative. When a task genuinely requires replacing something, back it up first "
         "(file.bak-YYYYMMDD) and say where the backup is. "
         "Cleaning up a temp file you yourself created in this same task is the only exception.",
+    "ask_main":
+        "ASK MAIN: to ask the main `projects` channel something only it knows, put a line "
+        "`[[ask-main: <full self-contained question>]]` in your answer. The bot posts it in "
+        "#projects, runs it there, and copies the reply back into this channel (you see it in "
+        "chat history next turn). Use rarely — each one is a full Claude run. Gaurav can also type "
+        "`!ask <question>`.",
     "investigate":
         "INVESTIGATE-FIRST RULE — HARD RULE, NO EXCEPTIONS. When you spot a problem (bug, error, "
         "misconfig, failing service, bad data) while doing something else, or when Gaurav asks you "
@@ -239,7 +245,8 @@ def build_points_block(cfg: ChannelConfig, cwd: str | None = None) -> str:
     `cwd` when the channel keeps the `skills` point."""
     bullets: list[str] = []
     if not cfg.replace_points:
-        bullets += [text for key, text in BASE_POINTS.items() if key not in cfg.omit]
+        bullets += [text for key, text in BASE_POINTS.items() if key not in cfg.omit
+                    and not (key == "ask_main" and cfg.name in ASK_BLOCKED)]
     bullets += [n for n in cfg.notes if n.strip()]
     if not bullets:
         return ""
@@ -1112,6 +1119,62 @@ def split_for_discord(text: str, limit: int = DISCORD_LIMIT) -> list[str]:
     return chunks or [""]
 
 
+# Cross-channel asks: any channel -> MAIN_CHANNEL. zh-ai-support (office) is blocked both ways.
+MAIN_CHANNEL = "projects"
+ASK_BLOCKED = {MAIN_CHANNEL, "zh-ai-support"}
+ASK_RE = re.compile(r"\[\[ask-main:\s*(.+?)\s*\]\]\n?", re.S)
+ASK_MAX = 3            # asks per answer, so a runaway answer can't fan out
+_ask_tasks: set = set()   # keep refs so fire-and-forget asks aren't garbage-collected
+
+
+def spawn_ask(src_cfg, question: str, src_channel):
+    t = asyncio.create_task(ask_main(src_cfg, question, src_channel))
+    _ask_tasks.add(t)
+    t.add_done_callback(_ask_tasks.discard)
+    t.add_done_callback(lambda t: t.cancelled() or not t.exception()
+                        or print(f"[ask_main] failed: {t.exception()!r}", flush=True))
+
+
+async def ask_main(src_cfg, question: str, src_channel):
+    """Post `question` in the main channel, run it there, copy the answer back to src_channel.
+    Main's answer is never scanned for [[ask-main:]], so asks can't loop."""
+    main_cfg = next(c for c in CHANNELS.values() if c.name == MAIN_CHANNEL)
+    mstate, main_ch = STATES[main_cfg.id], client.get_channel(main_cfg.id)
+    head = await main_ch.send(f"📨 **#{src_cfg.name} asks:** {question}"[:1990])
+    waited = False
+    while (mstate.active_task and not mstate.active_task.done()) or mstate.queued:  # wait our turn
+        if not waited:
+            waited = True
+            await head.add_reaction("⏳")
+        await asyncio.sleep(3)
+    task = (f"[Question relayed by the bot from the #{src_cfg.name} Discord channel, not typed here "
+            f"by Gaurav. Answer it; your answer is posted here and copied back to #{src_cfg.name}. "
+            f"Never use [[ask-main:]] in this answer.]\n\n{question}")
+    answers: list[str] = []
+
+    async def post(out):
+        out, sends = extract_sends(out)
+        answers.append(out)
+        await send_long(main_ch, out, reply_to=head)
+        await send_files(main_ch, sends)
+
+    async def run():
+        try:
+            async with main_ch.typing():
+                left = await run_claude(main_cfg, mstate, task, PROJECTS_DIR, post)
+            if left:
+                await post(left)
+        except asyncio.CancelledError:
+            answers.append("(cancelled in #projects before it finished)")
+        reply = "\n\n".join(answers) or "(no answer)"
+        await send_long(src_channel, f"💬 **#{MAIN_CHANNEL} replied** to: _{question[:200]}_\n\n{reply}")
+        append_chat_history(STATES[src_cfg.id], f"[asked #{MAIN_CHANNEL}] {question}",
+                            f"[#{MAIN_CHANNEL} replied] {reply}")
+
+    mstate.active_task = asyncio.create_task(run())   # no await since the busy check -> no race
+    await asyncio.wait({mstate.active_task})
+
+
 SEND_RE = re.compile(r"^[ \t]*\[\[send:\s*(.+?)\s*\]\][ \t]*$\n?", re.M)
 UPLOAD_MAX = 10 * 1024 * 1024  # Discord's upload cap for bots in unboosted servers
 
@@ -1462,6 +1525,7 @@ async def on_message(message: discord.Message):
             f"**Commands** (channel: `{cfg.name}`)\n"
             "`!help` — show this\n"
             "`!projects` — list projects in PROJECTS_DIR\n"
+            "`!ask <question>` — ask the #projects channel; reply is copied back here\n"
             "`!points` — show this channel's IMPORTANT POINTS block\n"
             "`!cancel` — kill the running task\n"
             "`!status` — check if a task is running\n"
@@ -1563,6 +1627,17 @@ async def on_message(message: discord.Message):
             + "\nNo timeout — a task runs until it finishes or `!cancel`.")
         return
 
+    if text.lower().split(maxsplit=1)[:1] == ["!ask"] and not is_webhook:
+        q = text[4:].strip()
+        if cfg.name in ASK_BLOCKED:
+            await message.reply(f"`!ask` isn't available in #{cfg.name}.")
+        elif not q:
+            await message.reply("Usage: `!ask <question>`")
+        else:
+            await message.add_reaction("📨")
+            spawn_ask(cfg, q, message.channel)
+        return
+
     quote = await quote_prefix(message) if not is_webhook else ""
 
     # ── busy channel: inject, queue, or reject (per channel) ─────────────────
@@ -1654,6 +1729,10 @@ async def on_message(message: discord.Message):
         await drop_status()
         to = state.reply_to or message
         output, sends = extract_sends(output)
+        if cfg.name not in ASK_BLOCKED:
+            for q in ASK_RE.findall(output)[:ASK_MAX]:
+                spawn_ask(cfg, q, message.channel)
+            output = ASK_RE.sub("", output)
         shown, lists = checklist.extract_blocks(output)
         await send_long(message.channel, shown or "(attached below)", reply_to=to)
         await send_files(message.channel, sends)
