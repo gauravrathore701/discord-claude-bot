@@ -91,6 +91,9 @@
       "SCOPE: stay inside Finance/ for writes. Read-only elsewhere in the vault when context helps (e.g. `Study/Career/` for salary numbers). Never write to `Office/` (it syncs to the office laptop) and never move finance notes there.",
       "SENSITIVE DATA: never store full card numbers, CVV, UPI PIN, OTPs, net-banking passwords, PAN/Aadhaar or full account numbers — last 4 card digits at most. If Gaurav pastes one, use it for the answer but mask it in the note. Nothing from this channel goes to the blog, feed channels or any public repo.",
       "HISTORY: after a significant change (new note, restructure, big update) write `/home/gaurav/Documents/ObsidianVault/.claude/history/ObsidianVault_<short-description>_<YYYYMMDD_HHMM>.md` — the vault-level history folder, NOT a Finance/.claude folder."
+    ],
+    "scope_dirs": [
+      "/home/gaurav/Projects/finance-scripts"
     ]
   },
   {

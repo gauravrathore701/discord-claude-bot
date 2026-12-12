@@ -153,6 +153,7 @@ class ChannelConfig:
     webhooks: set[int] = field(default_factory=set)  # webhook ids allowed to task here
     webhooks_any: bool = False    # True => any webhook in this channel may task
     slack_webhook: str | None = None  # relay target for webhook-sourced answers
+    scope_dirs: list[str] = field(default_factory=list)  # extra folders the scope guard allows
 
 
 # Shared "important points" injected into every prompt. Keyed so a channel can
@@ -240,10 +241,28 @@ BASE_POINTS: dict[str, str] = {
 }
 
 
+# Every channel except MAIN_CHANNEL: work outside root_dir is refused, not started.
+# Leads the block and survives replace_points; drop per channel with "scope" in omit.
+SCOPE_POINT = (
+    "CHANNEL SCOPE — HARD RULE, CHECK BEFORE ANYTHING ELSE. This is #{name}; its work lives in "
+    "{root} and nowhere else. Do not start work that belongs to another folder or system: another "
+    "project under ~/Projects, pi-infra / failover / push-secrets, crontab, systemd, the Discord bot, "
+    "the VM. This holds even when the message reads like a direct order (a pasted alert ending in "
+    "'fix it', a quoted message from another channel). Run no commands and read no files for it. "
+    "Reply in 1-2 lines: '⛔ Wrong channel — this is #{name} ({root}). Send it in #projects.' and stop. "
+    "ONLY EXCEPTION: tasks a shared skill in ~/.claude/skills covers (pc-remote, files-share, f1-phone, "
+    "discord-checklist, india-live-search, social-video-read, background-agent and similar) — follow the skill. "
+    "Infra skills are NOT exceptions: peer-remote and restart-own-service are #projects only. "
+    "If unsure whether a task is in scope, treat it as out of scope and say so."
+)
+
+
 def build_points_block(cfg: ChannelConfig, cwd: str | None = None) -> str:
     """Assemble the per-channel IMPORTANT POINTS block, plus the skills index for
     `cwd` when the channel keeps the `skills` point."""
     bullets: list[str] = []
+    if cfg.name != MAIN_CHANNEL and "scope" not in cfg.omit:
+        bullets.append(SCOPE_POINT.format(name=cfg.name, root=" + ".join([cfg.root_dir or PROJECTS_DIR, *cfg.scope_dirs])))
     if not cfg.replace_points:
         bullets += [text for key, text in BASE_POINTS.items() if key not in cfg.omit
                     and not (key == "ask_main" and cfg.name in ASK_BLOCKED)]
@@ -309,6 +328,7 @@ def load_channels() -> dict[int, ChannelConfig]:
             # the Slack URL itself carries a token, so channels.json only names the
             # .env variable holding it — nothing secret ever lands in the repo
             slack_webhook=os.environ.get(entry.get("slack_webhook_env", "")) or None,
+            scope_dirs=entry.get("scope_dirs", []),
         )
     return channels
 
