@@ -229,6 +229,11 @@ BASE_POINTS: dict[str, str] = {
         "`[[send: /absolute/path]]` in your answer, one per file. The bot strips the line and "
         "uploads the file (max 10 MB each). Save generated images somewhere that outlives the "
         "task (not a temp file you delete).",
+    "poc":
+        "POC / THROWAWAY RULE: experiments, proofs of concept and one-off test scripts go in "
+        "`~/Projects/_poc/<YYYYMMDD>-<name>/` with a 3-line README.md (what it is, which channel made it, "
+        "status), never as a new top-level folder in ~/Projects. A new top-level project only when Gaurav "
+        "says it is a real project. Dead POCs -> `~/Projects/_archive/`.",
     "skills":
         "SKILLS: the SKILLS INDEX at the end of this block lists every skill this channel can use — "
         "shared ones in `~/.claude/skills/` (all channels) and this project's `.claude/skills/`. "
@@ -253,6 +258,7 @@ SCOPE_POINT = (
     "ONLY EXCEPTION: tasks a shared skill in ~/.claude/skills covers (pc-remote, files-share, f1-phone, "
     "discord-checklist, india-live-search, social-video-read, background-agent and similar) — follow the skill. "
     "Infra skills are NOT exceptions: peer-remote and restart-own-service are #projects only. "
+    "Throwaway POCs for this channel's own topic may go in ~/Projects/_poc/ (see the POC rule). "
     "If unsure whether a task is in scope, treat it as out of scope and say so."
 )
 
